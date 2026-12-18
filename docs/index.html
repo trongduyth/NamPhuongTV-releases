@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <style>html,body{background:#191b24} header{padding-left:max(3vw, env(safe-area-inset-left)) !important; padding-right:max(3vw, env(safe-area-inset-right)) !important}</style>
-<script src="shim.js?v=c18ad1c1e8"></script>
+<script src="shim.js?v=1fbe21974f"></script>
 <title>Nam Phương TV</title>
 <style>
   :root {
@@ -253,6 +253,10 @@
     <div class="field"><label>Cập nhật app (bản mới lấy từ GitHub) · tự kiểm tra khi mở app</label>
       <div class="chips"><div class="f btn sel" id="upd-check">⟳ Kiểm tra cập nhật</div><span id="upd-auto-chips" class="chips"></span></div>
       <div class="note" id="upd-status"></div></div>
+    <div class="field" id="fpt-field"><label>Máy chủ Truyền hình FPT (udpxy ở router nhà) · dán link gốc hoặc một link kênh bất kỳ</label>
+      <input class="f" id="fpt-base" type="url" placeholder="https://tenmien.ddns.net:9443/maso">
+      <div class="chips"><div class="f btn" id="save-fpt">Lưu</div></div>
+      <div class="note" id="fpt-status"></div></div>
     <div class="field">
       <label>Địa chỉ gốc API của nguồn đang chọn</label>
       <input class="f" id="api" type="url">
@@ -763,7 +767,12 @@ function playLive(i) {
 }
 
 
-/* ---------- Truyền hình FPT (IPTV udp multicast, chỉ xem được trong mạng FPT có gói truyền hình) ---------- */
+/* ---------- Truyền hình FPT (IPTV udp multicast, xem qua udpxy ở router nhà: <máy chủ>/udp/<IP:cổng>) ----------
+   Mã truy cập máy chủ KHÔNG đóng vào app (APK phát hành công khai): người dùng nhập trong Cài đặt, lưu ở fpt_base. */
+const fptBase = () => A.getPref("fpt_base", "");
+/** Chuẩn hóa link người dùng dán: bỏ phần /udp/… (nếu dán link một kênh), bỏ dấu / cuối. */
+const fptNorm = v => v.trim().replace(/\/(udp|rtp)\/.*$/i, "").replace(/\/+$/, "");
+const fptUrl = u => { const m = u.match(/^(udp|rtp):\/\/@?(.*)$/i); return m ? fptBase() + "/" + m[1].toLowerCase() + "/" + m[2] : u; };
 const FPT_M3U = `#EXTM3U url-tvg="https://lichphatsong.io.vn/epg.xml"
 #-------------------VTV-------------------#
 #EXTINF:-1 group-title="VTV",VTV1 HD
@@ -997,9 +1006,9 @@ function fptData() {
 function renderFpt(focusIdx) {
   const box = $("#v-fpt"), d = fptData(), last = A.getPref("fpt_last", "");
   const lastIdx = d.flat.findIndex(c => c.name === last);
-  let html = `<div class="ptitle">Truyền hình FPT <small>${d.flat.length} kênh · chỉ xem được khi dùng mạng FPT có gói truyền hình</small></div>
-    <div class="lvbar">${lastIdx >= 0 ? `<div class="f watch" data-fch="${lastIdx}">▶ Xem tiếp: ${esc(last)}</div>` : ""}
-      <span class="st">Ra ngoài (4G, Wi-Fi khác) thì dùng tab Truyền hình</span></div>`;
+  let html = `<div class="ptitle">Truyền hình FPT <small>${d.flat.length} kênh · xem qua máy chủ ở router nhà, dùng được cả khi ra ngoài</small></div>
+    <div class="lvbar">${lastIdx >= 0 && fptBase() ? `<div class="f watch" data-fch="${lastIdx}">▶ Xem tiếp: ${esc(last)}</div>` : ""}
+      ${fptBase() ? "" : `<div class="f btn" data-go="settings">⚙ Chưa có địa chỉ máy chủ FPT: nhập trong Cài đặt</div>`}</div>`;
   let n = 0;
   d.groups.forEach(g => {
     html += `<div class="lvgrp"><h2>${esc(g.title)}<small>${g.channels.length} kênh</small></h2><div class="chgrid">` +
@@ -1018,8 +1027,9 @@ function openFpt() {
 }
 function playFpt(i) {
   const d = fptData(); if (!d.flat[i]) return;
+  if (!fptBase()) return toast("Nhập địa chỉ máy chủ Truyền hình FPT trong Cài đặt trước");
   A.setPref("fpt_last", d.flat[i].name);
-  A.playLive(JSON.stringify(d.flat), i);
+  A.playLive(JSON.stringify(d.flat.map(c => ({ ...c, fpt: true, urls: c.urls.map(fptUrl) }))), i);
 }
 
 /* ---------- Tìm kiếm ---------- */
@@ -1107,6 +1117,8 @@ function renderSettings() {
   renderUpdAuto();
   $("#api").value = apiOf(id);
   $("#api-status").textContent = "";
+  $("#fpt-base").value = fptBase();
+  $("#fpt-status").textContent = fptBase() ? "" : "Chưa nhập: tab Truyền hình FPT chưa xem được.";
   $("#src-note").innerHTML = `Mặc định của ${esc(SOURCES[id].name)}: ${esc(SOURCES[id].api)} — tài liệu tại ${esc(SOURCES[id].doc)}.<br>
     Có thể nhập địa chỉ khác có cùng cấu trúc phản hồi với nguồn này.`;
   $("#ver-note").innerHTML = "Phím khi xem phim: OK phát/dừng · ←/→ tua 10 giây · ↑ bỏ qua mở đầu · ↓ hiện con trỏ để bấm nút trên màn hình (vd \"Bỏ qua\" quảng cáo) · Kênh +/− tập sau/trước · Menu xem hướng dẫn.<br>";
@@ -1289,7 +1301,14 @@ function activate(el) {
     toast("Phát video bằng: " + PLAYERS[playerMode()]);
     return focusEl($(`[data-player-pick="${playerMode()}"]`));
   }
-  if (el.id === "kw" || el.id === "api") { el.focus(); return; }
+  if (el.id === "kw" || el.id === "api" || el.id === "fpt-base") { el.focus(); return; }
+  if (el.id === "save-fpt") {
+    const v = fptNorm($("#fpt-base").value);
+    if (v && !/^https?:\/\/[^/]+/i.test(v)) return toast("Địa chỉ phải bắt đầu bằng http:// hoặc https://");
+    A.setPref("fpt_base", v); $("#fpt-base").value = v;
+    $("#fpt-status").textContent = v ? "Đã lưu. Mở tab Truyền hình FPT để xem." : "Đã xóa địa chỉ máy chủ FPT.";
+    return toast(v ? "Đã lưu máy chủ Truyền hình FPT" : "Đã xóa máy chủ Truyền hình FPT");
+  }
   if (el.id === "voice-btn") return startVoice();
   if (el.id === "do-search") {
     if (!$("#kw").value.trim()) { toast("Nhập tên phim trước đã"); return focusEl($("#kw")); }
@@ -1326,6 +1345,7 @@ document.addEventListener("keydown", e => {
     if (id === "kw") doSearch(1);
     inp.blur();
     if (id === "api") focusEl($("#save-api"));
+    if (id === "fpt-base") focusEl($("#save-fpt"));
     return;
   }
   const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
