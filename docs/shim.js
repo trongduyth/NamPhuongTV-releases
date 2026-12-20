@@ -94,7 +94,7 @@
     #npp .bar{position:absolute;top:0;left:0;right:0;z-index:3;background:linear-gradient(#000d,#0000);padding:8px calc(env(safe-area-inset-right) + 10px) 18px calc(env(safe-area-inset-left) + 10px)}
     #npp.idle .bar{opacity:0;pointer-events:none}
   }
-  .field:has(#upd-check), #player-toggle, #tabs [data-go=fpt], #fpt-field { display:none !important }`;
+  .field:has(#upd-check), #player-toggle { display:none !important }`;
   let P = null;
   function ui() {
     if (P) return P;
@@ -142,7 +142,7 @@
   function open() { P.root.classList.add("show"); if (P.wake) P.wake(); document.body.style.overflow = "hidden"; }
 
   // phát 1 link HLS (Safari/iPhone phát trực tiếp, máy khác dùng hls.js); lỗi thì gọi onFail (một lần, chỉ khi còn đúng thế hệ)
-  async function playHls(url, onFail) {
+  async function playHls(url, onFail, uuTienHlsJs) {
     clear();
     const my = gen;
     let failed = false;
@@ -151,30 +151,36 @@
     v.setAttribute("playsinline", ""); v.controls = true; v.autoplay = true;
     P.stage.appendChild(v); msg("Đang tải…");
     v.addEventListener("playing", () => { if (my === gen) msg(""); });
-    v.addEventListener("error", fail);
-    if (v.canPlayType("application/vnd.apple.mpegurl")) { v.src = url; v.play().catch(() => {}); return; }
+    // kênh FPT: Chrome/Edge mới tự nhận phát HLS gốc nhưng không ra hình với luồng FPT → dùng hls.js khi có MSE; Safari iPhone vẫn phát gốc
+    const coMse = !!window.MediaSource;   // iPhone chỉ có ManagedMediaSource → vẫn phát gốc
+    if (v.canPlayType("application/vnd.apple.mpegurl") && !(uuTienHlsJs && coMse)) { v.addEventListener("error", fail); v.src = url; v.play().catch(() => {}); return; }
     try {
       const Hls = await loadHls();
       if (my !== gen) return;                       // đã đóng / đổi kênh trong lúc tải hls.js
-      if (!Hls.isSupported()) { v.src = url; return; }
+      if (!Hls.isSupported()) { v.addEventListener("error", fail); v.src = url; return; }
       if (hls) { hls.destroy(); hls = null; }       // hủy hls cũ trước khi tạo mới
-      hls = new Hls(); hls.loadSource(url); hls.attachMedia(v);
+      hls = new Hls({ manifestLoadingTimeOut: 20000 }); hls.loadSource(url); hls.attachMedia(v);   // kênh FPT: box cần ~8–15 s để bật kênh
       hls.on(Hls.Events.MANIFEST_PARSED, () => { if (my === gen) v.play().catch(() => {}); });
-      hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) fail(); });
+      let cuu = 0;   // lỗi giải mã (hay gặp ở kênh FPT 1080i không có IDR): cho hls.js tự phục hồi tối đa 3 lần rồi mới báo lỗi
+      hls.on(Hls.Events.ERROR, (e, d) => { if (!d.fatal) return; if (d.type === Hls.ErrorTypes.MEDIA_ERROR && cuu++ < 3) hls.recoverMediaError(); else { P.loiGiaiMa = d.type === Hls.ErrorTypes.MEDIA_ERROR; fail(); } });
     } catch (e) { fail(); }
   }
   function playChannel() {
     const my = ++gen;
     const c = P.list[P.i];
-    const urls = c.urls.filter(u => !isHttps || u.startsWith("https:"));
+    P.loiGiaiMa = false;
+    // kênh FPT: trình duyệt không phát được TS thô qua /udp/ → dùng HLS do box chuyển sẵn: <máy chủ>/hls/<IP:cổng>/index.m3u8
+    const urls = c.urls.map(u => c.fpt ? u.replace(/\/udp\/([0-9.]+:\d+)$/, "/hls/$1/index.m3u8") : u)
+                       .filter(u => !isHttps || u.startsWith("https:"));
     P.title.textContent = (P.i + 1) + "  " + c.name;
     try { localStorage[LS + "live_last"] = c.name; } catch (e) {}
     let k = 0;
     const next = () => {
       if (my !== gen) return;                       // đã đổi kênh / đóng trình phát
+      if (k >= urls.length && c.fpt) { clear(); msg(P.loiGiaiMa ? "Trình duyệt này không giải mã được hình của kênh này. Xem bằng app Nam Phương TV hoặc thử kênh khác." : "Chưa mở được kênh FPT: máy chủ ở nhà có thể đang phát đủ 4 kênh, mất mạng, hoặc địa chỉ máy chủ trong Cài đặt chưa đúng. Thử lại sau ít phút."); return; }
       if (k >= urls.length) { clear(); msg(urls.length ? "Kênh này hiện không xem được trên trình duyệt. Bấm › để đổi kênh."
                                                : "Kênh này chỉ có link http, trình duyệt không mở được. Bấm › để đổi kênh."); return; }
-      const u = urls[k++]; playHls(u, () => { if (k < urls.length) msg("Link lỗi, thử link " + (k + 1) + "…"); setTimeout(next, 500); });
+      const u = urls[k++]; playHls(u, () => { if (k < urls.length) msg("Link lỗi, thử link " + (k + 1) + "…"); setTimeout(next, 500); }, c.fpt);
     };
     next();
   }
