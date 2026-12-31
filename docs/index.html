@@ -26,7 +26,7 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; overflow:hidden; }
   ::-webkit-scrollbar { display:none; }
 
-  /* ---------- Thanh trên: logo + 6 nút to (Truyền hình, Nguồn C, Nguồn VSMOV, Tìm kiếm, Lịch sử, Cài đặt) ---------- */
+  /* ---------- Thanh trên: logo + 6 nút to (Truyền hình, Nguồn C, KKPhim, Tìm kiếm, Lịch sử, Cài đặt) ---------- */
   header { position:fixed; z-index:20; left:0; right:0; top:0; padding:1.4vh 3vw; display:flex; align-items:center; gap:2vw;
     background:var(--bg2); border-bottom:1px solid var(--line); }
   .logo { display:flex; align-items:flex-end; gap:.6vw; white-space:nowrap; flex:none; }
@@ -220,7 +220,7 @@
     <div class="f" data-go="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 2l3 4 3-4"/></svg><span>Truyền hình</span></div>
     <div class="f" data-go="fpt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 2l3 4 3-4"/></svg><span>Truyền hình FPT</span></div>
     <div class="f" data-go="src" data-src="nguonc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span>Nguồn C</span></div>
-    <div class="f" data-go="src" data-src="vsmov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span>Nguồn VSMOV</span></div>
+    <div class="f" data-go="src" data-src="kkphim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span>KKPhim</span></div>
     <div class="f" data-go="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg><span>Tìm kiếm</span></div>
     <div class="f" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Lịch sử</span></div>
     <div class="f" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Cài đặt</span></div>
@@ -231,7 +231,7 @@
   <section class="view" id="v-list"></section>
   <section class="view" id="v-detail"></section>
   <section class="view" id="v-search">
-    <div class="ptitle">Tìm kiếm <small>phim (Nguồn C, Nguồn VSMOV) và kênh truyền hình</small></div>
+    <div class="ptitle">Tìm kiếm <small>phim (Nguồn C, KKPhim) và kênh truyền hình</small></div>
     <div class="field">
       <label>Nhập tên phim hoặc tên kênh (OK để mở bàn phím) rồi bấm “Tìm”, hoặc bấm “🎤 Nói” để tìm bằng giọng nói</label>
       <div class="rowi">
@@ -313,7 +313,6 @@ const SOURCES = {
       ["Phim lẻ", "films/danh-sach/phim-le"],
       ["TV Shows", "films/danh-sach/tv-shows"],
       ["Hoạt hình", "films/danh-sach/hoat-hinh"],
-      ["Đang chiếu", "films/danh-sach/phim-dang-chieu"],
       ["Thuyết minh", "films/ngon-ngu/thuyet-minh"],
     ],
     listUrl: (path, page) => `${path}?page=${page}`,
@@ -337,29 +336,35 @@ const SOURCES = {
       };
     },
   },
-  vsmov: {
-    name: "VSMOV",
-    api: "https://vsmov.com/api",
-    doc: "vsmov.com/api-document",
-    referer: "https://vsmov.com/",
+  kkphim: {
+    name: "KKPhim",
+    api: "https://phimapi.com",
+    referer: "https://phimapi.com/",
     menu: [
       ["Mới cập nhật", "danh-sach/phim-moi-cap-nhat"],
-      ["Phim bộ", "danh-sach/phim-bo"],
-      ["Phim lẻ", "danh-sach/phim-le"],
-      ["Chiếu rạp", "danh-sach/phim-chieu-rap"],
-      ["Hoạt hình", "the-loai/hoat-hinh"],
-      ["Hành động", "the-loai/hanh-dong"],
-      ["Phim Việt", "quoc-gia/viet-nam"],
+      ["Phim bộ", "v1/api/danh-sach/phim-bo"],
+      ["Phim lẻ", "v1/api/danh-sach/phim-le"],
+      ["Chiếu rạp", "v1/api/danh-sach/phim-chieu-rap"],
+      ["Hoạt hình", "v1/api/danh-sach/hoat-hinh"],
+      ["TV Shows", "v1/api/danh-sach/tv-shows"],
+      ["Phim Việt", "v1/api/quoc-gia/viet-nam"],
     ],
     listUrl: (path, page) => `${path}?page=${page}`,
-    searchUrl: (kw, page) => `tim-kiem?keyword=${encodeURIComponent(kw)}&page=${page}`,
+    searchUrl: (kw, page) => `v1/api/tim-kiem?keyword=${encodeURIComponent(kw)}&page=${page}`,
     detailUrl: slug => `phim/${encodeURIComponent(slug)}`,
-    list: j => ({
-      items: (j.items || []).map(m => ({ slug: m.slug, name: m.name, orig: m.origin_name, year: m.year,
-        imgA: m.thumb_url, imgB: m.poster_url, badge: m.episode_current || (m.year ? String(m.year) : ""),
-        quality: m.quality, lang: m.lang })),
-      page: +j.pagination?.currentPage || 0, total: +j.pagination?.totalPages || 0,
-    }),
+    // "Mới cập nhật" để items, pagination ở gốc và ảnh là link đầy đủ; các mục v1 để trong data và ảnh là đường dẫn ngắn
+    list: j => {
+      const d = j.data || j, pg = d.params?.pagination || d.pagination || {};
+      const cdn = (d.APP_DOMAIN_CDN_IMAGE || "https://phimimg.com").replace(/\/+$/, "");
+      const img = u => !u || /^https?:/.test(u) ? u : cdn + "/" + u.replace(/^\/+/, "");
+      return {
+        items: (d.items || []).map(m => ({ slug: m.slug, name: m.name, orig: m.origin_name, year: m.year,
+          imgA: img(m.thumb_url), imgB: img(m.poster_url), badge: m.episode_current || (m.year ? String(m.year) : ""),
+          quality: m.quality, lang: m.lang })),
+        page: +pg.currentPage || 0,
+        total: +pg.totalPages || Math.ceil(pg.totalItems / pg.totalItemsPerPage) || 0,
+      };
+    },
     detail: j => {
       const m = j.movie || {};
       return {
@@ -369,9 +374,8 @@ const SOURCES = {
         genres: [...(m.category || []).map(x => x.name), ...(m.country || []).map(x => x.name)],
         director: join(m.director), casts: join(m.actor),
         servers: (j.episodes || []).map(s => ({ name: clean(s.server_name),
-          eps: (s.server_data || []).map(e => ({ name: e.name, embed: e.link_embed,
-            // link trực tiếp cho VLC: .../video/<id>  →  .../stream/<id>/master.m3u8
-            m3u8: e.link_m3u8 || String(e.link_embed || "").replace(/\/video\/([\w-]+).*$/, "/stream/$1/master.m3u8").replace(/^(?!.*master\.m3u8$).*$/, "") }))
+          eps: (s.server_data || []).filter(e => e.link_embed || e.link_m3u8).map(e => ({ name: e.name, embed: e.link_embed,
+            m3u8: e.link_m3u8 || "" }))
         })).filter(s => s.eps.length),
       };
     },
@@ -400,10 +404,23 @@ async function getJSON(id, path, base) {
   p.catch(() => { if (cache.get(url)?.p === p) cache.delete(url); });
   return p;
 }
+// rớt mạng, hết thời gian chờ hoặc máy chủ lỗi 5xx thì tự thử lại (tối đa 3 lượt, không bắt đầu lượt mới sau 16 giây)
 async function fetchJSON(url) {
+  const t0 = Date.now();
+  for (let lan = 1; ; lan++) {
+    try { return await fetchOnce(url); }
+    catch (e) {
+      if (!e.retry || lan >= 3 || Date.now() - t0 > 16000) throw e;
+      await new Promise(r => setTimeout(r, lan * 700));
+    }
+  }
+}
+async function fetchOnce(url) {
+  let retry = false;
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
   try {
     const r = await fetch(url, { headers: { Accept: "application/json" }, signal: ctl.signal });
+    retry = r.status >= 500;
     if (r.status === 429) throw new Error("Máy chủ đang giới hạn tốc độ, đợi vài giây rồi thử lại.");
     if (r.status === 404) throw new Error("Không tìm thấy dữ liệu (404).");
     if (!r.ok) throw new Error("Lỗi HTTP " + r.status);
@@ -412,7 +429,9 @@ async function fetchJSON(url) {
       throw new Error(j.message || j.msg || "API trả về lỗi");
     return j;
   } catch (e) {
-    throw new Error(e.name === "AbortError" ? "Hết thời gian chờ kết nối." : e.message);
+    const het = e.name === "AbortError";
+    const mang = e instanceof TypeError;   // trình duyệt chỉ báo "Failed to fetch"
+    throw Object.assign(new Error(het ? "Hết thời gian chờ kết nối." : mang ? "Không kết nối được máy chủ phim." : e.message), { retry: retry || het || mang });
   } finally { clearTimeout(tm); }
 }
 
@@ -570,7 +589,7 @@ async function showHero(i) {
   const hadFocus = focused && focused.closest && focused.closest("#hero-info");
   $("#hero-info").innerHTML = `<h1>${esc(m.name)}</h1><div class="orig">${esc(m.orig || "")}</div>
     <div class="badges">${m.quality ? `<span class="g">${esc(m.quality)}</span>` : ""}${m.year ? `<span>${esc(m.year)}</span>` : ""}
-      ${m.badge ? `<span class="w">${esc(m.badge)}</span>` : ""}${m.lang ? `<span>${esc(m.lang)}</span>` : ""}</div>
+      ${m.badge && m.badge !== String(m.year) ? `<span class="w">${esc(m.badge)}</span>` : ""}${m.lang ? `<span>${esc(m.lang)}</span>` : ""}</div>
     <div class="chips2" id="hero-genres"></div><div class="desc" id="hero-desc"></div>
     <div class="acts"><div class="f play" id="hero-play" data-slug="${esc(m.slug)}" data-src="${esc(src)}">▶</div>
       <div class="f ghost" data-slug="${esc(m.slug)}" data-src="${esc(src)}">ⓘ Chi tiết</div></div>`;
@@ -665,7 +684,14 @@ async function renderDetail(st, focusIdx) {
     restoreFocus("detail", focusIdx ?? 0, focusIdx ? null : 0);
   } catch (e) { if (current?.state !== st) return; box.innerHTML = `<div style="height:12vh"></div><div class="msg">${esc(e.message)}</div>`; }
 }
-function openDetail(slug, src) { const st = { src: src || srcId(), slug, server: 0 }; show("detail", st); $("#v-detail").scrollTop = 0; renderDetail(st); }
+function openDetail(slug, src) {
+  if (src && !SOURCES[src]) {   // phim đã xem từ nguồn đã gỡ (VSMOV): tìm lại theo tên ở các nguồn hiện có
+    const old = history().find(h => h.slug === slug && h.src === src);
+    show("search", null); $("#kw").value = old?.name || ""; doSearch.key = "";
+    toast("Nguồn cũ đã gỡ, đang tìm lại phim này…");
+    return doSearch(1);
+  }
+  const st = { src: src || srcId(), slug, server: 0 }; show("detail", st); $("#v-detail").scrollTop = 0; renderDetail(st); }
 
 function playEp(i) {
   const st = current.state, m = st.movie;
@@ -704,7 +730,7 @@ function history() {
 function renderHistory(focusIdx) {
   const h = history(), box = $("#v-history");
   box.innerHTML = `<div class="ptitle">Đã xem</div>` + (h.length ? `<div class="grid">${h.map(x =>
-      pcard({ ...x, badge: (SOURCES[x.src]?.name || "") + " · " + (x.badge || "") }, x.src)).join("")}</div>
+      pcard({ ...x, badge: (SOURCES[x.src]?.name || "Nguồn cũ") + " · " + (x.badge || "") }, x.src)).join("")}</div>
      <div class="pager"><div class="f btn" id="clear-hist">Xóa lịch sử</div></div>` : `<div class="msg">Chưa xem phim nào.</div>`);
   lazy(box);
   if (focusIdx != null) restoreFocus("history", focusIdx, 0);
@@ -1119,11 +1145,11 @@ function renderSettings() {
   $("#api-status").textContent = "";
   $("#fpt-base").value = fptBase();
   $("#fpt-status").textContent = fptBase() ? "" : "Chưa nhập: tab Truyền hình FPT chưa xem được.";
-  $("#src-note").innerHTML = `Mặc định của ${esc(SOURCES[id].name)}: ${esc(SOURCES[id].api)} — tài liệu tại ${esc(SOURCES[id].doc)}.<br>
+  $("#src-note").innerHTML = `Mặc định của ${esc(SOURCES[id].name)}: ${esc(SOURCES[id].api)}${SOURCES[id].doc ? " — tài liệu tại " + esc(SOURCES[id].doc) : ""}.<br>
     Có thể nhập địa chỉ khác có cùng cấu trúc phản hồi với nguồn này.`;
   $("#ver-note").innerHTML = "Phím khi xem phim: OK phát/dừng · ←/→ tua 10 giây · ↑ bỏ qua mở đầu · ↓ hiện con trỏ để bấm nút trên màn hình (vd \"Bỏ qua\" quảng cáo) · Kênh +/− tập sau/trước · Menu xem hướng dẫn.<br>";
   $("#ver-note").insertAdjacentText("beforeend", "Nam Phương TV phiên bản " + appVersion() +
-    " · VLC: Nguồn VSMOV mở thẳng link video; Nguồn C phải tải trang phát để lấy link nên chậm hơn vài giây.");
+    " · VLC: KKPhim mở thẳng link video; Nguồn C phải tải trang phát để lấy link nên chậm hơn vài giây.");
 }
 
 /* ---------- Tự cập nhật app (GitHub Releases) ---------- */
